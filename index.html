@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2457d6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Respostas">
+<title>Folha de respostas</title>
+<style>
+:root{
+  --fundo:#f6f7f9; --cartao:#ffffff; --texto:#1b1f24; --suave:#5d6673; --linha:#dfe3e8;
+  --pri:#2457d6; --pri-texto:#ffffff; --pri-claro:#e8eefc; --ok:#1f7a4d; --alerta:#b4501a;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --fundo:#121417; --cartao:#1c1f24; --texto:#eceff3; --suave:#a2abb7; --linha:#2e333a;
+    --pri:#6f95ff; --pri-texto:#0d1220; --pri-claro:#1f2a44; --ok:#5cc394; --alerta:#f0a070; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fundo);color:var(--texto);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%}
+body{padding:max(12px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto}
+h1{font-size:22px;margin:6px 0 2px}
+h2{font-size:18px;margin:0 0 4px}
+p{margin:6px 0}
+.suave{color:var(--suave);font-size:14px}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:16px;margin:12px 0}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+.btn{display:block;width:100%;padding:14px;border-radius:12px;border:1px solid var(--linha);background:var(--cartao);font-weight:600;margin-top:10px}
+.btn.pri{background:var(--pri);color:var(--pri-texto);border-color:var(--pri)}
+.btn.link{border:0;background:none;color:var(--pri);padding:10px;font-weight:500}
+.topo{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.topo .peq{border:1px solid var(--linha);background:var(--cartao);border-radius:999px;padding:6px 12px;font-size:14px}
+.barra{height:6px;background:var(--linha);border-radius:3px;overflow:hidden;margin:10px 0 4px}
+.barra i{display:block;height:100%;background:var(--pri)}
+.qnum{font-size:30px;font-weight:700;margin:14px 0 0}
+.origem{color:var(--suave);font-size:14px;margin-bottom:6px}
+.etapa{margin-top:16px}
+.etapa h3{font-size:15px;margin:0 0 8px;color:var(--suave);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.letras{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.letras button{aspect-ratio:1;border-radius:50%;border:2px solid var(--linha);background:var(--cartao);font-size:24px;font-weight:700}
+.opcoes{display:grid;gap:8px}
+.opcoes button{text-align:left;padding:14px 16px;border-radius:12px;border:2px solid var(--linha);background:var(--cartao)}
+.opcoes button b{display:inline-block;min-width:1.6em}
+[aria-pressed="true"]{border-color:var(--pri)!important;background:var(--pri-claro)!important}
+.letras [aria-pressed="true"]{background:var(--pri)!important;color:var(--pri-texto)}
+.resumo{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.resumo button{border:1px solid var(--linha);background:var(--cartao);border-radius:999px;padding:6px 12px;font-size:14px}
+.nav{display:flex;gap:10px;margin-top:18px}
+.nav .btn{margin:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--linha);text-align:left}
+th{color:var(--suave);font-weight:600;font-size:13px}
+tr.clic{cursor:pointer}
+.pausa{position:fixed;inset:0;background:rgba(10,12,16,.78);display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}
+.pausa .cartao{max-width:420px;width:100%;text-align:center}
+.aviso{font-size:14px;color:var(--alerta)}
+.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="blocos.js"></script>
+<script>
+"use strict";
+const DIFS = [["conteudo", "Conteúdo", "não conhecia o assunto"], ["detalhe", "Detalhe", "conhecia o assunto, faltou um ponto específico"], ["formulacao", "Formulação", "enunciado ou alternativas pouco claros"]];
+const CONFS = [["1", "Chutei"], ["2", "Fiquei entre duas"], ["3", "Tenho certeza"]];
+const app = document.getElementById("app");
+let tela = {nome: "inicio"};
+let etapaEdicao = null;
+let relogio = null;
+
+// ---------- estado (fica só neste aparelho) ----------
+const chave = n => `estudo:bloco:${n}`;
+function ler(n){
+  try { const s = localStorage.getItem(chave(n)); if (s) return JSON.parse(s); } catch (e) {}
+  return {inicio: null, fim: null, ativoMs: 0, rodandoDesde: null, atual: 0, respostas: {}};
+}
+function gravar(n, est){ try { localStorage.setItem(chave(n), JSON.stringify(est)); } catch (e) {} }
+const blocoPor = n => window.BLOCOS.find(b => b.bloco === n);
+const decorrido = est => est.ativoMs + (est.rodandoDesde ? Date.now() - est.rodandoDesde : 0);
+const completa = r => r && r.letra && r.conf && r.difOk;
+const feitas = (b, est) => b.questoes.filter(q => completa(est.respostas[q.o])).length;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const dataLocal = iso => { const d = iso ? new Date(iso) : new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const minutosTexto = ms => { const m = Math.floor(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
+
+// ---------- telas ----------
+function render(){
+  clearInterval(relogio);
+  if (tela.nome === "inicio") return telaInicio();
+  const b = blocoPor(tela.bloco), est = ler(b.bloco);
+  if (tela.nome === "intro") return telaIntro(b, est);
+  if (tela.nome === "questao") return telaQuestao(b, est);
+  if (tela.nome === "fim") return telaFim(b, est);
+}
+
+function telaInicio(){
+  app.innerHTML = `<h1>Folha de respostas</h1>
+    <p class="suave">Diagnóstico. As questões estão no caderno em PDF de cada bloco; aqui ficam só as suas respostas, guardadas neste celular.</p>
+    ${window.BLOCOS.map(b => { const est = ler(b.bloco), n = feitas(b, est);
+      const st = est.fim ? `<span class="ok">Concluído</span>` : est.inicio ? `Em andamento: ${n} de ${b.questoes.length}` : "Não iniciado";
+      return `<div class="cartao"><h2>Bloco ${b.bloco} · ${esc(b.titulo)}</h2>
+        <p class="suave">${b.questoes.length} questões · ${b.minutos} minutos · ${st}</p>
+        <button class="btn pri" data-abrir="${b.bloco}">${est.fim ? "Ver respostas e enviar" : est.inicio ? "Continuar" : "Começar"}</button></div>`; }).join("")}`;
+}
+
+function telaIntro(b, est){
+  app.innerHTML = `<button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Blocos</button>
+    <h1>Bloco ${b.bloco} · ${esc(b.titulo)}</h1>
+    <div class="cartao">
+      <p><b>${b.questoes.length} questões em ${b.minutos} minutos</b>, de uma vez e sem consulta.</p>
+      <p>Abra o caderno do bloco ${b.bloco} (PDF) no celular. Para cada questão, marque aqui a letra, a confiança e, se houver, a dificuldade.</p>
+      <p>O tempo de cada questão é marcado sozinho; não precisa olhar o relógio. Se for interrompida, toque em <b>Pausar</b>.</p>
+    </div>
+    <button class="btn pri" data-comecar>Começar a questão 1</button>`;
+}
+
+function telaQuestao(b, est){
+  const q = b.questoes[est.atual], r = est.respostas[q.o] || {};
+  const etapa = etapaEdicao || (!r.letra ? "letra" : !r.conf ? "conf" : !r.difOk ? "dif" : "pronta");
+  const pausado = !est.rodandoDesde && !est.fim;
+  const restante = b.minutos * 60000 - decorrido(est);
+  const chips = r.letra ? `<div class="resumo">
+      <button data-editar="letra">Resposta ${r.letra}</button>
+      ${r.conf ? `<button data-editar="conf">Confiança ${r.conf}</button>` : ""}
+      ${r.difOk ? `<button data-editar="dif">${r.dif.length ? r.dif.map(d => DIFS.find(x => x[0] === d)[1]).join(" + ") : "Sem dificuldade"}</button>` : ""}
+    </div>` : "";
+  let corpo = "";
+  if (etapa === "letra") corpo = `<div class="etapa"><h3>Resposta</h3><div class="letras">${"ABCDE".split("").map(l =>
+      `<button data-letra="${l}" aria-pressed="${r.letra === l}">${l}</button>`).join("")}</div></div>`;
+  else if (etapa === "conf") corpo = `<div class="etapa"><h3>Confiança</h3><div class="opcoes">${CONFS.map(([v, t]) =>
+      `<button data-conf="${v}" aria-pressed="${r.conf === v}"><b>${v}</b> ${t}</button>`).join("")}</div></div>`;
+  else if (etapa === "dif") { const sel = new Set(tela.difSel || r.dif || []);
+    corpo = `<div class="etapa"><h3>Dificuldade <span style="text-transform:none;letter-spacing:0;font-weight:400">(pode marcar mais de uma)</span></h3>
+      <div class="opcoes">${DIFS.map(([v, t, d]) => `<button data-dif="${v}" aria-pressed="${sel.has(v)}"><b>${t}</b><br><span class="suave">${d}</span></button>`).join("")}</div>
+      <div class="nav"><button class="btn" data-semdif>Sem dificuldade</button><button class="btn pri" data-okdif ${sel.size ? "" : "disabled style=\"opacity:.45\""}>Confirmar</button></div></div>`; }
+  const ultima = est.atual === b.questoes.length - 1;
+  app.innerHTML = `<div class="topo"><button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Blocos</button>
+      <span class="suave" id="tempo">${est.fim ? "terminado" : restante >= 0 ? `faltam ${minutosTexto(restante)}` : `${minutosTexto(-restante)} além do tempo`}</span>
+      ${est.fim ? "" : `<button class="peq" data-pausar>Pausar</button>`}</div>
+    <div class="barra"><i style="width:${100 * feitas(b, est) / b.questoes.length}%"></i></div>
+    <div class="suave">Bloco ${b.bloco} · ${feitas(b, est)} de ${b.questoes.length} respondidas</div>
+    <div class="qnum">Questão ${q.o}</div>
+    <div class="origem">${esc(q.origem)}</div>
+    ${chips}${corpo}
+    <div class="nav">${est.atual > 0 ? `<button class="btn" data-anterior>‹ Anterior</button>` : ""}
+      ${etapa === "pronta" ? `<button class="btn pri" data-proxima>${ultima ? "Ver o resumo" : "Próxima ›"}</button>` : ""}</div>
+    ${pausado ? `<div class="pausa"><div class="cartao"><h2>Pausado</h2><p class="suave">O tempo parou em ${minutosTexto(decorrido(est))}.</p><button class="btn pri" data-continuar>Continuar</button></div></div>` : ""}`;
+  relogio = setInterval(() => { const t = document.getElementById("tempo"); if (!t || est.fim) return;
+    const rr = b.minutos * 60000 - decorrido(ler(b.bloco)); t.textContent = rr >= 0 ? `faltam ${minutosTexto(rr)}` : `${minutosTexto(-rr)} além do tempo`; }, 20000);
+}
+
+function telaFim(b, est){
+  const faltam = b.questoes.filter(q => !completa(est.respostas[q.o]));
+  const nome = `bloco${b.bloco}_respostas_${dataLocal(est.inicio)}.csv`;
+  app.innerHTML = `<button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Blocos</button>
+    <h1>Bloco ${b.bloco} · resumo</h1>
+    <p class="suave">${feitas(b, est)} de ${b.questoes.length} respondidas · tempo ${minutosTexto(decorrido(est))}${est.fim ? "" : " (o relógio continua até você terminar)"}</p>
+    ${faltam.length ? `<p class="aviso">Faltam: ${faltam.map(q => q.o).join(", ")}. Toque numa linha para responder.</p>` : ""}
+    ${est.fim ? "" : `<button class="btn pri" data-terminar ${faltam.length ? "" : ""}>Terminar o bloco</button>`}
+    ${est.fim ? `<div class="cartao"><h2>Enviar as respostas</h2><p class="suave">Arquivo ${esc(nome)}, para subir na conversa.</p>
+      <button class="btn pri" data-compartilhar>Compartilhar arquivo</button>
+      <button class="btn" data-baixar>Baixar no celular</button>
+      <button class="btn" data-email>Enviar por e-mail</button>
+      <button class="btn" data-copiar>Copiar como texto</button><p class="suave" id="msg"></p></div>` : ""}
+    <div class="cartao"><table><tr><th>Nº</th><th>Letra</th><th>Conf.</th><th>Dificuldade</th></tr>
+      ${b.questoes.map((q, i) => { const r = est.respostas[q.o] || {};
+        return `<tr class="clic" data-ver="${i}"><td>${q.o}</td><td><b>${r.letra || "–"}</b></td><td>${r.conf || "–"}</td><td>${r.difOk ? (r.dif.length ? r.dif.map(d => DIFS.find(x => x[0] === d)[1]).join(", ") : "nenhuma") : "–"}</td></tr>`; }).join("")}
+    </table></div>
+    <button class="btn link" data-zerar>Apagar as respostas deste bloco</button>`;
+}
+
+// ---------- arquivo de saída: mesmo formato da folha que scripts/diagnostico.py corrigir lê ----------
+function csv(b, est){
+  const linhas = [["ordem", "resposta", "fim_min", "confianca", "dificuldade", "origem", "bloco", "inicio", "fim"]];
+  for (const q of b.questoes){ const r = est.respostas[q.o] || {};
+    linhas.push([q.o, r.letra || "", r.fimMin != null ? r.fimMin.toFixed(2) : "", r.conf || "", (r.dif || []).join(" | "), q.origem, b.bloco, est.inicio || "", est.fim || ""]); }
+  return linhas.map(l => l.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n") + "\n";
+}
+
+// ---------- ações ----------
+app.addEventListener("click", ev => {
+  const el = ev.target.closest("button, tr.clic"); if (!el) return;
+  const d = el.dataset;
+  if (d.ir) { tela = {nome: d.ir}; etapaEdicao = null; return render(); }
+  if (d.abrir) { const n = +d.abrir, est = ler(n); tela = {nome: est.fim ? "fim" : est.inicio ? "questao" : "intro", bloco: n}; return render(); }
+  const b = blocoPor(tela.bloco); if (!b) return;
+  const est = ler(b.bloco), q = b.questoes[est.atual];
+  const r = est.respostas[q?.o] || (est.respostas[q?.o] = {});
+  const salvar = () => { gravar(b.bloco, est); render(); };
+  if ("comecar" in d) { est.inicio = new Date().toISOString(); est.rodandoDesde = Date.now(); est.atual = 0; tela.nome = "questao"; return salvar(); }
+  if ("pausar" in d) { est.ativoMs = decorrido(est); est.rodandoDesde = null; return salvar(); }
+  if ("continuar" in d) { est.rodandoDesde = Date.now(); return salvar(); }
+  if (d.letra) { r.letra = d.letra; etapaEdicao = null; return salvar(); }
+  if (d.conf) { r.conf = d.conf; etapaEdicao = null; return salvar(); }
+  if (d.dif) { const s = new Set(tela.difSel || r.dif || []); s.has(d.dif) ? s.delete(d.dif) : s.add(d.dif); tela.difSel = [...s]; return render(); }
+  if ("semdif" in d || "okdif" in d) {
+    r.dif = "semdif" in d ? [] : (tela.difSel || r.dif || []); r.difOk = true; tela.difSel = null; etapaEdicao = null;
+    if (r.fimMin == null && !est.fim) r.fimMin = decorrido(est) / 60000;   // fim da questão: primeira vez que ficou completa
+    if (est.atual < b.questoes.length - 1) est.atual++; else tela.nome = "fim";
+    return salvar();
+  }
+  if (d.editar) { etapaEdicao = d.editar; tela.difSel = null; return render(); }
+  if ("anterior" in d) { est.atual = Math.max(0, est.atual - 1); etapaEdicao = null; tela.difSel = null; return salvar(); }
+  if ("proxima" in d) { etapaEdicao = null; if (est.atual < b.questoes.length - 1) est.atual++; else tela.nome = "fim"; return salvar(); }
+  if (d.ver != null) { est.atual = +d.ver; tela.nome = "questao"; etapaEdicao = null; return salvar(); }
+  if ("terminar" in d) {
+    const faltam = b.questoes.filter(x => !completa(est.respostas[x.o])).length;
+    if (faltam && !confirm(`Faltam ${faltam} questões. Terminar assim mesmo?`)) return;
+    est.ativoMs = decorrido(est); est.rodandoDesde = null; est.fim = new Date().toISOString(); return salvar();
+  }
+  const nome = `bloco${b.bloco}_respostas_${dataLocal(est.inicio)}.csv`;
+  const texto = csv(b, est), msg = t => { const m = document.getElementById("msg"); if (m) m.textContent = t; };
+  if ("compartilhar" in d) {
+    const arq = new File([texto], nome, {type: "text/csv"});
+    if (navigator.canShare && navigator.canShare({files: [arq]})) navigator.share({files: [arq], title: nome}).catch(() => {});
+    else msg("Este navegador não compartilha arquivos. Use Baixar ou E-mail.");
+    return;
+  }
+  if ("baixar" in d) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texto], {type: "text/csv"}));
+    a.download = nome; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if ("email" in d) { location.href = `mailto:?subject=${encodeURIComponent("Respostas · " + nome)}&body=${encodeURIComponent(texto)}`; return; }
+  if ("copiar" in d) { navigator.clipboard?.writeText(texto).then(() => msg("Copiado."), () => msg("Não deu para copiar.")); return; }
+  if ("zerar" in d) { if (confirm(`Apagar todas as respostas do bloco ${b.bloco} neste celular?`)) { try { localStorage.removeItem(chave(b.bloco)); } catch (e) {} tela = {nome: "inicio"}; render(); } }
+});
+
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
