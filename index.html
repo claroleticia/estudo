@@ -59,11 +59,20 @@ tr.clic{cursor:pointer}
 .pausa .cartao{max-width:420px;width:100%;text-align:center}
 .aviso{font-size:14px;color:var(--alerta)}
 .ok{color:var(--ok)}
+.questao-img{width:100vw;margin:12px 0 0 calc(50% - 50vw);background:#fff;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);min-height:80px}
+.questao-img canvas{display:block;width:100%;height:auto}
+.questao-img.ampliada{overflow-x:auto}
+.questao-img.ampliada canvas{width:180%}
+.ferramentas{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px}
+.ferramentas .suave{font-size:13px;flex:1}
+.arquivo{display:block;text-align:center}
+.arquivo input{display:none}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script src="blocos.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 "use strict";
 const DIFS = [["conteudo", "Conteúdo", "não conhecia o assunto"], ["detalhe", "Detalhe", "conhecia o assunto, faltou um ponto específico"], ["formulacao", "Formulação", "enunciado ou alternativas pouco claros"]];
@@ -88,6 +97,51 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", 
 const dataLocal = iso => { const d = iso ? new Date(iso) : new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const minutosTexto = ms => { const m = Math.floor(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
 
+// ---------- caderno em PDF: fica só neste aparelho ----------
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+let ampliado = false, geracao = 0;
+const docs = {};
+const abrirBD = () => new Promise((ok, erro) => { const r = indexedDB.open("estudo", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("cadernos"); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+async function guardarCaderno(n, buf){ const db = await abrirBD();
+  return new Promise((ok, erro) => { const tx = db.transaction("cadernos", "readwrite"); tx.objectStore("cadernos").put(buf, n); tx.oncomplete = ok; tx.onerror = () => erro(tx.error); }); }
+async function lerCaderno(n){ const db = await abrirBD();
+  return new Promise((ok, erro) => { const r = db.transaction("cadernos").objectStore("cadernos").get(n); r.onsuccess = () => ok(r.result || null); r.onerror = () => erro(r.error); }); }
+function cadernoInfo(n){ try { return JSON.parse(localStorage.getItem(`estudo:caderno:${n}`) || "null"); } catch (e) { return null; } }
+function documento(n){
+  if (!docs[n]) docs[n] = lerCaderno(n).then(buf => buf && window.pdfjsLib ? pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise : null).catch(() => null);
+  return docs[n];
+}
+const botaoArquivo = (n, texto) => `<label class="btn arquivo">${texto}<input type="file" accept="application/pdf,.pdf" data-arquivo="${n}"></label>`;
+function caixaCaderno(b){
+  const c = cadernoInfo(b.bloco);
+  if (!c) return `<div class="cartao"><h2>Caderno do bloco ${b.bloco}</h2>
+    <p class="suave">Escolha o arquivo bloco${b.bloco}_caderno.pdf que você passou para o celular. Ele fica guardado só neste aparelho, e o app mostra cada questão a partir dele.</p>${botaoArquivo(b.bloco, "Escolher o PDF")}</div>`;
+  return `<div class="cartao"><h2>Caderno do bloco ${b.bloco}</h2><p class="ok">✓ ${esc(c.nome)} · ${c.paginas} páginas</p>
+    ${c.confere ? "" : `<p class="aviso">Não é a versão esperada do caderno. Se a questão na tela não bater com o número, escolha o PDF certo.</p>`}
+    ${botaoArquivo(b.bloco, "Trocar o PDF")}</div>`;
+}
+async function desenhar(b, q){
+  const alvo = document.getElementById("qimg"); if (!alvo || !q.pecas) return;
+  const minha = ++geracao;
+  const doc = await documento(b.bloco);
+  if (minha !== geracao) return;
+  if (!doc) { alvo.innerHTML = `<p class="aviso" style="padding:12px">Não consegui abrir o caderno. Escolha o PDF de novo na tela do bloco.</p>`; return; }
+  const cw = Math.max(screen.width || 0, screen.height || 0, alvo.clientWidth || 343), dpr = window.devicePixelRatio || 1;  // pronto para o celular deitado
+  const telas = [];
+  for (const pc of q.pecas){
+    const page = await doc.getPage(pc.p);
+    if (minha !== geracao) return;
+    const escala = Math.min(cw * dpr * 2 / pc.w, 2400 / pc.w, Math.sqrt(6e6 / (pc.w * pc.h)));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(pc.w * escala); cv.height = Math.round(pc.h * escala);
+    await page.render({canvasContext: cv.getContext("2d"), viewport: page.getViewport({scale: escala, offsetX: -pc.x * escala, offsetY: -pc.y * escala})}).promise.catch(() => {});
+    telas.push(cv);
+  }
+  if (minha !== geracao) return;
+  alvo.innerHTML = ""; telas.forEach(cv => alvo.appendChild(cv));
+}
+
 // ---------- telas ----------
 function render(){
   clearInterval(relogio);
@@ -100,7 +154,7 @@ function render(){
 
 function telaInicio(){
   app.innerHTML = `<h1>Folha de respostas</h1>
-    <p class="suave">Diagnóstico. As questões estão no caderno em PDF de cada bloco; aqui ficam só as suas respostas, guardadas neste celular.</p>
+    <p class="suave">Diagnóstico. Cada questão aparece aqui, recortada do caderno em PDF que você escolhe no próprio celular; o PDF e as respostas ficam só neste aparelho.</p>
     ${window.BLOCOS.map(b => { const est = ler(b.bloco), n = feitas(b, est);
       const st = est.fim ? `<span class="ok">Concluído</span>` : est.inicio ? `Em andamento: ${n} de ${b.questoes.length}` : "Não iniciado";
       return `<div class="cartao"><h2>Bloco ${b.bloco} · ${esc(b.titulo)}</h2>
@@ -113,9 +167,10 @@ function telaIntro(b, est){
     <h1>Bloco ${b.bloco} · ${esc(b.titulo)}</h1>
     <div class="cartao">
       <p><b>${b.questoes.length} questões em ${b.minutos} minutos</b>, de uma vez e sem consulta.</p>
-      <p>Abra o caderno do bloco ${b.bloco} (PDF) no celular. Para cada questão, marque aqui a letra, a confiança e, se houver, a dificuldade.</p>
+      <p>Para cada questão, marque a letra, a confiança e, se houver, a dificuldade.</p>
       <p>O tempo de cada questão é marcado sozinho; não precisa olhar o relógio. Se for interrompida, toque em <b>Pausar</b>.</p>
     </div>
+    ${caixaCaderno(b)}
     <button class="btn pri" data-comecar>Começar a questão 1</button>`;
 }
 
@@ -146,10 +201,14 @@ function telaQuestao(b, est){
     <div class="suave">Bloco ${b.bloco} · ${feitas(b, est)} de ${b.questoes.length} respondidas</div>
     <div class="qnum">Questão ${q.o}</div>
     <div class="origem">${esc(q.origem)}</div>
+    ${cadernoInfo(b.bloco) && q.pecas ? `<div class="questao-img${ampliado ? " ampliada" : ""}" id="qimg"><p class="suave" style="padding:12px">Carregando a questão…</p></div>
+      <div class="ferramentas"><span class="suave">${q.pecas.some(pc => pc.w > 400) ? "Questão larga: se a letra ficar pequena, vire o celular de lado ou toque em Ampliar." : ""}</span><button class="peq" data-ampliar style="border:1px solid var(--linha);background:var(--cartao);border-radius:999px;padding:6px 12px;font-size:14px">${ampliado ? "Reduzir" : "Ampliar"}</button></div>`
+      : `<div class="cartao" style="padding:12px"><p class="suave">Para ver a questão aqui, escolha o PDF do caderno do bloco ${b.bloco}.</p>${botaoArquivo(b.bloco, "Escolher o PDF")}</div>`}
     ${chips}${corpo}
     <div class="nav">${est.atual > 0 ? `<button class="btn" data-anterior>‹ Anterior</button>` : ""}
       ${etapa === "pronta" ? `<button class="btn pri" data-proxima>${ultima ? "Ver o resumo" : "Próxima ›"}</button>` : ""}</div>
     ${pausado ? `<div class="pausa"><div class="cartao"><h2>Pausado</h2><p class="suave">O tempo parou em ${minutosTexto(decorrido(est))}.</p><button class="btn pri" data-continuar>Continuar</button></div></div>` : ""}`;
+  desenhar(b, q);
   relogio = setInterval(() => { const t = document.getElementById("tempo"); if (!t || est.fim) return;
     const rr = b.minutos * 60000 - decorrido(ler(b.bloco)); t.textContent = rr >= 0 ? `faltam ${minutosTexto(rr)}` : `${minutosTexto(-rr)} além do tempo`; }, 20000);
 }
@@ -183,6 +242,21 @@ function csv(b, est){
 }
 
 // ---------- ações ----------
+app.addEventListener("change", async ev => {
+  const inp = ev.target.closest("input[data-arquivo]"); if (!inp || !inp.files || !inp.files[0]) return;
+  const n = +inp.dataset.arquivo, b = blocoPor(n), arq = inp.files[0];
+  const buf = await arq.arrayBuffer();
+  let paginas = 0, confere = false;
+  try { paginas = (await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise).numPages; }
+  catch (e) { alert("Não consegui abrir esse arquivo como PDF."); return; }
+  try { const h = await crypto.subtle.digest("SHA-256", buf); confere = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("") === b.sha256; } catch (e) {}
+  if (b.paginas && paginas !== b.paginas && !confirm(`Esse PDF tem ${paginas} páginas, e o caderno do bloco ${n} tem ${b.paginas}. Usar assim mesmo?`)) return;
+  try { await guardarCaderno(n, buf); } catch (e) { alert("O celular não deixou guardar o PDF. Tente de novo."); return; }
+  delete docs[n];
+  try { localStorage.setItem(`estudo:caderno:${n}`, JSON.stringify({nome: arq.name, paginas, confere})); } catch (e) {}
+  render();
+});
+
 app.addEventListener("click", ev => {
   const el = ev.target.closest("button, tr.clic"); if (!el) return;
   const d = el.dataset;
@@ -202,11 +276,12 @@ app.addEventListener("click", ev => {
     r.dif = "semdif" in d ? [] : (tela.difSel || r.dif || []); r.difOk = true; tela.difSel = null; etapaEdicao = null;
     if (r.fimMin == null && !est.fim) r.fimMin = decorrido(est) / 60000;   // fim da questão: primeira vez que ficou completa
     if (est.atual < b.questoes.length - 1) est.atual++; else tela.nome = "fim";
-    return salvar();
+    salvar(); return window.scrollTo(0, 0);
   }
+  if ("ampliar" in d) { ampliado = !ampliado; return render(); }
   if (d.editar) { etapaEdicao = d.editar; tela.difSel = null; return render(); }
-  if ("anterior" in d) { est.atual = Math.max(0, est.atual - 1); etapaEdicao = null; tela.difSel = null; return salvar(); }
-  if ("proxima" in d) { etapaEdicao = null; if (est.atual < b.questoes.length - 1) est.atual++; else tela.nome = "fim"; return salvar(); }
+  if ("anterior" in d) { est.atual = Math.max(0, est.atual - 1); etapaEdicao = null; tela.difSel = null; salvar(); return window.scrollTo(0, 0); }
+  if ("proxima" in d) { etapaEdicao = null; if (est.atual < b.questoes.length - 1) est.atual++; else tela.nome = "fim"; salvar(); return window.scrollTo(0, 0); }
   if (d.ver != null) { est.atual = +d.ver; tela.nome = "questao"; etapaEdicao = null; return salvar(); }
   if ("terminar" in d) {
     const faltam = b.questoes.filter(x => !completa(est.respostas[x.o])).length;
