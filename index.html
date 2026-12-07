@@ -207,7 +207,7 @@ function telaQuestao(b, est){
     ${chips}${corpo}
     <div class="nav">${est.atual > 0 ? `<button class="btn" data-anterior>‹ Anterior</button>` : ""}
       ${etapa === "pronta" ? `<button class="btn pri" data-proxima>${ultima ? "Ver o resumo" : "Próxima ›"}</button>` : ""}</div>
-    ${pausado ? `<div class="pausa"><div class="cartao"><h2>Pausado</h2><p class="suave">O tempo parou em ${minutosTexto(decorrido(est))}.</p><button class="btn pri" data-continuar>Continuar</button></div></div>` : ""}`;
+    ${pausado ? `<div class="pausa"><div class="cartao"><h2>Pausado</h2><p class="suave">O tempo parou em ${minutosTexto(decorrido(est))}.${est.pausaAuto ? " O relógio para sozinho quando o app sai da tela." : ""}</p><button class="btn pri" data-continuar>Continuar</button></div></div>` : ""}`;
   desenhar(b, q);
   relogio = setInterval(() => { const t = document.getElementById("tempo"); if (!t || est.fim) return;
     const rr = b.minutos * 60000 - decorrido(ler(b.bloco)); t.textContent = rr >= 0 ? `faltam ${minutosTexto(rr)}` : `${minutosTexto(-rr)} além do tempo`; }, 20000);
@@ -266,9 +266,9 @@ app.addEventListener("click", ev => {
   const est = ler(b.bloco), q = b.questoes[est.atual];
   const r = est.respostas[q?.o] || (est.respostas[q?.o] = {});
   const salvar = () => { gravar(b.bloco, est); render(); };
-  if ("comecar" in d) { est.inicio = new Date().toISOString(); est.rodandoDesde = Date.now(); est.atual = 0; tela.nome = "questao"; return salvar(); }
+  if ("comecar" in d) { est.inicio = new Date().toISOString(); est.rodandoDesde = est.vistoEm = Date.now(); est.atual = 0; tela.nome = "questao"; return salvar(); }
   if ("pausar" in d) { est.ativoMs = decorrido(est); est.rodandoDesde = null; return salvar(); }
-  if ("continuar" in d) { est.rodandoDesde = Date.now(); return salvar(); }
+  if ("continuar" in d) { est.rodandoDesde = est.vistoEm = Date.now(); est.pausaAuto = false; return salvar(); }
   if (d.letra) { r.letra = d.letra; etapaEdicao = null; return salvar(); }
   if (d.conf) { r.conf = d.conf; etapaEdicao = null; return salvar(); }
   if (d.dif) { const s = new Set(tela.difSel || r.dif || []); s.has(d.dif) ? s.delete(d.dif) : s.add(d.dif); tela.difSel = [...s]; return render(); }
@@ -303,6 +303,25 @@ app.addEventListener("click", ev => {
   if ("zerar" in d) { if (confirm(`Apagar todas as respostas do bloco ${b.bloco} neste celular?`)) { try { localStorage.removeItem(chave(b.bloco)); } catch (e) {} tela = {nome: "inicio"}; render(); } }
 });
 
+// O relógio só corre com o app na tela: como a questão aparece aqui, app fora da tela é bloco parado.
+function pausarTodos(){
+  for (const b of window.BLOCOS){ const est = ler(b.bloco);
+    if (est.rodandoDesde && !est.fim){ est.ativoMs = decorrido(est); est.rodandoDesde = null; est.pausaAuto = true; gravar(b.bloco, est); } }
+}
+// Sinal de vida a cada 15 s: se a página for encerrada sem aviso, o relógio para no último sinal.
+function batimento(){
+  const agora = Date.now();
+  for (const b of window.BLOCOS){ const est = ler(b.bloco);
+    if (!est.rodandoDesde || est.fim) continue;
+    if (est.vistoEm && agora - est.vistoEm > 120000){ est.ativoMs += Math.max(0, est.vistoEm - est.rodandoDesde); est.rodandoDesde = null; est.pausaAuto = true; }
+    else est.vistoEm = agora;
+    gravar(b.bloco, est);
+  }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") pausarTodos(); else { batimento(); render(); } });
+window.addEventListener("pagehide", pausarTodos);
+batimento();
+setInterval(batimento, 15000);
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

@@ -1,5 +1,5 @@
 // Guarda a página para funcionar sem internet. Rede primeiro (para pegar a versão nova), cache se estiver sem sinal.
-const CACHE = "estudo-v2";
+const CACHE = "estudo-v3";
 const ARQUIVOS = ["./", "./index.html", "./blocos.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"];
