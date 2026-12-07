@@ -154,10 +154,10 @@ function render(){
 
 function telaInicio(){
   app.innerHTML = `<h1>Folha de respostas</h1>
-    <p class="suave">Diagnóstico. Cada questão aparece aqui, recortada do caderno em PDF que você escolhe no próprio celular; o PDF e as respostas ficam só neste aparelho.</p>
+    <p class="suave">Diagnóstico e treinos. Cada questão aparece aqui, recortada do caderno em PDF que você escolhe no próprio celular; o PDF e as respostas ficam só neste aparelho.</p>
     ${window.BLOCOS.map(b => { const est = ler(b.bloco), n = feitas(b, est);
       const st = est.fim ? `<span class="ok">Concluído</span>` : est.inicio ? `Em andamento: ${n} de ${b.questoes.length}` : "Não iniciado";
-      return `<div class="cartao"><h2>Bloco ${b.bloco} · ${esc(b.titulo)}</h2>
+      return `<div class="cartao"><h2>Bloco ${b.bloco} · ${b.tipo && b.tipo !== "Diagnóstico" ? `${esc(b.tipo)}, ` : ""}${esc(b.titulo)}</h2>
         <p class="suave">${b.questoes.length} questões · ${b.minutos} minutos · ${st}</p>
         <button class="btn pri" data-abrir="${b.bloco}">${est.fim ? "Ver respostas e enviar" : est.inicio ? "Continuar" : "Começar"}</button></div>`; }).join("")}`;
 }

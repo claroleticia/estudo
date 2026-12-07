@@ -1,7 +1,200 @@
 // Gerado por scripts/app_estudo.py (repositório privado do projeto). Só número e origem das questões.
 window.BLOCOS = [
  {
+  "bloco": 5,
+  "tipo": "Treino",
+  "titulo": "Semana 1 (orçamento, Direito do Mar e infraestruturas críticas)",
+  "minutos": 45,
+  "questoes": [
+   {
+    "o": 1,
+    "origem": "CNU 2024 · Bloco 5 · Prova 5 · Questão 4",
+    "pecas": [
+     {
+      "p": 1,
+      "x": 26.0,
+      "y": 108.0,
+      "w": 261.13,
+      "h": 267.99
+     }
+    ]
+   },
+   {
+    "o": 2,
+    "origem": "CNU 2024 · Bloco 5 · Prova 5 · Questão 19",
+    "pecas": [
+     {
+      "p": 1,
+      "x": 26.0,
+      "y": 409.99,
+      "w": 261.13,
+      "h": 178.32
+     }
+    ]
+   },
+   {
+    "o": 3,
+    "origem": "CNU 2024 · Bloco 7 · Prova 15 · Questão 36",
+    "pecas": [
+     {
+      "p": 1,
+      "x": 26.0,
+      "y": 622.31,
+      "w": 261.12,
+      "h": 157.62
+     }
+    ]
+   },
+   {
+    "o": 4,
+    "origem": "CNU 2024 · Bloco 7 · Prova 15 · Questão 37",
+    "pecas": [
+     {
+      "p": 1,
+      "x": 304.64,
+      "y": 108.0,
+      "w": 261.12,
+      "h": 133.02
+     }
+    ]
+   },
+   {
+    "o": 5,
+    "origem": "CNU 2024 · Bloco 7 · Prova 15 · Questão 38",
+    "pecas": [
+     {
+      "p": 1,
+      "x": 304.64,
+      "y": 275.02,
+      "w": 261.12,
+      "h": 219.12
+     }
+    ]
+   },
+   {
+    "o": 6,
+    "origem": "CNU 2024 · Bloco 7 · Prova 15 · Questão 35",
+    "pecas": [
+     {
+      "p": 1,
+      "x": 304.64,
+      "y": 528.14,
+      "w": 261.12,
+      "h": 105.58
+     }
+    ]
+   },
+   {
+    "o": 7,
+    "origem": "CNU 2025 · Bloco 7 · Questão 22",
+    "pecas": [
+     {
+      "p": 2,
+      "x": 26.0,
+      "y": 50.0,
+      "w": 247.06,
+      "h": 235.74
+     }
+    ]
+   },
+   {
+    "o": 8,
+    "origem": "CNU 2025 · Bloco 7 · Questão 25",
+    "pecas": [
+     {
+      "p": 2,
+      "x": 26.0,
+      "y": 319.74,
+      "w": 247.17,
+      "h": 268.65
+     }
+    ]
+   },
+   {
+    "o": 9,
+    "origem": "Ipea 2023 · Prova 1 · Questão 22",
+    "pecas": [
+     {
+      "p": 2,
+      "x": 26.0,
+      "y": 622.39,
+      "w": 543.28,
+      "h": 176.83
+     }
+    ]
+   },
+   {
+    "o": 10,
+    "origem": "CNU 2024 · Bloco 7 · Prova 15 · Questão 31",
+    "pecas": [
+     {
+      "p": 3,
+      "x": 26.0,
+      "y": 50.0,
+      "w": 261.13,
+      "h": 166.32
+     }
+    ]
+   },
+   {
+    "o": 11,
+    "origem": "CNU 2025 · Bloco 7 · Questão 63",
+    "pecas": [
+     {
+      "p": 3,
+      "x": 26.0,
+      "y": 250.32,
+      "w": 247.12,
+      "h": 345.57
+     }
+    ]
+   },
+   {
+    "o": 12,
+    "origem": "CNU 2025 · Bloco 7 · Questão 55",
+    "pecas": [
+     {
+      "p": 3,
+      "x": 304.64,
+      "y": 50.0,
+      "w": 247.13,
+      "h": 268.63
+     }
+    ]
+   },
+   {
+    "o": 13,
+    "origem": "CNU 2025 · Bloco 7 · Questão 56",
+    "pecas": [
+     {
+      "p": 3,
+      "x": 304.64,
+      "y": 352.63,
+      "w": 247.13,
+      "h": 268.65
+     }
+    ]
+   },
+   {
+    "o": 14,
+    "origem": "Ipea 2023 · Prova 20 · Questão 64",
+    "pecas": [
+     {
+      "p": 4,
+      "x": 26.0,
+      "y": 50.0,
+      "w": 261.12,
+      "h": 474.52
+     }
+    ]
+   }
+  ],
+  "paginas": 4,
+  "sha256": "744681f12e50ca1781b1fb3077ae7e512b41fd00e6b98f7ee76a7241cd712553"
+ },
+ {
   "bloco": 2,
+  "tipo": "Diagnóstico",
   "titulo": "TPP III.3 do Ipea",
   "minutos": 90,
   "questoes": [
@@ -408,6 +601,7 @@ window.BLOCOS = [
  },
  {
   "bloco": 3,
+  "tipo": "Diagnóstico",
   "titulo": "ATJD do CNU 2",
   "minutos": 90,
   "questoes": [
@@ -807,6 +1001,7 @@ window.BLOCOS = [
  },
  {
   "bloco": 4,
+  "tipo": "Diagnóstico",
   "titulo": "Português e inglês",
   "minutos": 45,
   "questoes": [
