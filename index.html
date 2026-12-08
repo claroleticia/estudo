@@ -159,6 +159,7 @@ function telaInicio(){
       const st = est.fim ? `<span class="ok">Concluído</span>` : est.inicio ? `Em andamento: ${n} de ${b.questoes.length}` : "Não iniciado";
       return `<div class="cartao"><h2>Bloco ${b.bloco} · ${b.tipo && b.tipo !== "Diagnóstico" ? `${esc(b.tipo)}, ` : ""}${esc(b.titulo)}</h2>
         <p class="suave">${b.questoes.length} questões · ${b.minutos} minutos · ${st}</p>
+        ${b.leitura && !est.fim ? `<a class="btn" href="${esc(b.leitura)}" style="text-align:center;text-decoration:none">Ler o material da semana</a>` : ""}
         <button class="btn pri" data-abrir="${b.bloco}">${est.fim ? "Ver respostas e enviar" : est.inicio ? "Continuar" : "Começar"}</button></div>`; }).join("")}`;
 }
 
@@ -170,6 +171,7 @@ function telaIntro(b, est){
       <p>Para cada questão, marque a letra, a confiança e, se houver, a dificuldade.</p>
       <p>O tempo de cada questão é marcado sozinho; não precisa olhar o relógio. Se for interrompida, toque em <b>Pausar</b>.</p>
     </div>
+    ${b.leitura ? `<a class="btn" href="${esc(b.leitura)}" style="text-align:center;text-decoration:none">Ler o material da semana</a>` : ""}
     ${caixaCaderno(b)}
     <button class="btn pri" data-comecar>Começar a questão 1</button>`;
 }

@@ -3,6 +3,7 @@ window.BLOCOS = [
  {
   "bloco": 5,
   "tipo": "Treino",
+  "leitura": "leitura/semana1.html",
   "titulo": "Semana 1 (orçamento, Direito do Mar e infraestruturas críticas)",
   "minutos": 45,
   "questoes": [
@@ -195,6 +196,7 @@ window.BLOCOS = [
  {
   "bloco": 2,
   "tipo": "Diagnóstico",
+  "leitura": "",
   "titulo": "TPP III.3 do Ipea",
   "minutos": 90,
   "questoes": [
@@ -602,6 +604,7 @@ window.BLOCOS = [
  {
   "bloco": 3,
   "tipo": "Diagnóstico",
+  "leitura": "",
   "titulo": "ATJD do CNU 2",
   "minutos": 90,
   "questoes": [
@@ -1002,6 +1005,7 @@ window.BLOCOS = [
  {
   "bloco": 4,
   "tipo": "Diagnóstico",
+  "leitura": "",
   "titulo": "Português e inglês",
   "minutos": 45,
   "questoes": [
