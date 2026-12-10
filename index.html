@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2457d6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Respostas">
-<title>Folha de respostas</title>
+<meta name="apple-mobile-web-app-title" content="Estudo">
+<title>Estudo</title>
 <style>
 :root{
   --fundo:#f6f7f9; --cartao:#ffffff; --texto:#1b1f24; --suave:#5d6673; --linha:#dfe3e8;
@@ -67,6 +67,17 @@ tr.clic{cursor:pointer}
 .ferramentas .suave{font-size:13px;flex:1}
 .arquivo{display:block;text-align:center}
 .arquivo input{display:none}
+a.btn{text-align:center;text-decoration:none;color:inherit}
+a.btn.pri{color:var(--pri-texto)}
+.destaque{border:2px solid var(--pri);background:var(--pri-claro)}
+.rotulo{margin:0 0 2px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--pri)}
+.temas{margin:8px 0 4px;padding-left:20px}
+.temas li{margin:3px 0}
+h2.secao{font-size:15px;margin:22px 0 0;color:var(--suave);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+details.feitos{margin:14px 0}
+details.feitos>summary,details.antigas>summary{cursor:pointer;color:var(--suave);font-weight:600;padding:8px 0}
+details.antigas{margin-top:10px}
+details.antigas a{display:block;padding:8px 0;border-top:1px solid var(--linha);color:var(--pri);text-decoration:none}
 </style>
 </head>
 <body>
@@ -152,26 +163,47 @@ function render(){
   if (tela.nome === "fim") return telaFim(b, est);
 }
 
+let leiturasGuardadas = false;
+function caixaLeitura(){
+  const lt = window.LEITURAS || [];
+  if (!lt.length) return "";
+  const [atual, ...antigas] = lt;
+  return `<div class="cartao destaque"><p class="rotulo">Leitura da semana</p>
+      <h2>Semana ${atual.semana}${atual.datas ? ` · ${esc(atual.datas)}` : ""}</h2>
+      ${atual.temas.length ? `<ul class="temas">${atual.temas.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      <a class="btn pri" href="${esc(atual.url)}">Abrir a leitura</a>
+      ${antigas.length ? `<details class="antigas"><summary>Semanas anteriores</summary>${antigas.map(l =>
+        `<a href="${esc(l.url)}">Semana ${l.semana}${l.datas ? ` · ${esc(l.datas)}` : ""}</a>`).join("")}</details>` : ""}
+    </div>`;
+}
+function cartaoBloco(b){
+  const est = ler(b.bloco), n = feitas(b, est);
+  const st = est.fim ? `<span class="ok">Concluído</span>` : est.inicio ? `Em andamento: ${n} de ${b.questoes.length}` : "Não iniciado";
+  return `<div class="cartao"><h2>Bloco ${b.bloco} · ${b.tipo && b.tipo !== "Diagnóstico" ? `${esc(b.tipo)}, ` : ""}${esc(b.titulo)}</h2>
+    <p class="suave">${b.questoes.length} questões · ${b.minutos} minutos · ${st}</p>
+    <button class="btn ${est.fim ? "" : "pri"}" data-abrir="${b.bloco}">${est.fim ? "Ver respostas e enviar" : est.inicio ? "Continuar" : "Começar"}</button></div>`;
+}
 function telaInicio(){
-  app.innerHTML = `<h1>Folha de respostas</h1>
-    <p class="suave">Diagnóstico e treinos. Cada questão aparece aqui, recortada do caderno em PDF que você escolhe no próprio celular; o PDF e as respostas ficam só neste aparelho.</p>
-    ${window.BLOCOS.map(b => { const est = ler(b.bloco), n = feitas(b, est);
-      const st = est.fim ? `<span class="ok">Concluído</span>` : est.inicio ? `Em andamento: ${n} de ${b.questoes.length}` : "Não iniciado";
-      return `<div class="cartao"><h2>Bloco ${b.bloco} · ${b.tipo && b.tipo !== "Diagnóstico" ? `${esc(b.tipo)}, ` : ""}${esc(b.titulo)}</h2>
-        <p class="suave">${b.questoes.length} questões · ${b.minutos} minutos · ${st}</p>
-        ${b.leitura && !est.fim ? `<a class="btn" href="${esc(b.leitura)}" style="text-align:center;text-decoration:none">Ler o material da semana</a>` : ""}
-        <button class="btn pri" data-abrir="${b.bloco}">${est.fim ? "Ver respostas e enviar" : est.inicio ? "Continuar" : "Começar"}</button></div>`; }).join("")}`;
+  const abertos = window.BLOCOS.filter(b => !ler(b.bloco).fim), feitos = window.BLOCOS.filter(b => ler(b.bloco).fim);
+  app.innerHTML = `<h1>Estudo</h1>
+    <p class="suave">Leitura da semana, treinos e diagnóstico. O PDF das questões e as suas respostas ficam só neste aparelho.</p>
+    ${caixaLeitura()}
+    <h2 class="secao">Treinos</h2>
+    ${abertos.length ? abertos.map(cartaoBloco).join("") : `<p class="suave">Nenhum treino aberto agora.</p>`}
+    ${feitos.length ? `<details class="feitos"><summary>Concluídos (${feitos.length})</summary>${feitos.map(cartaoBloco).join("")}</details>` : ""}`;
+  // guarda as leituras para abrir sem internet (o service worker copia o que passa pela rede)
+  if (!leiturasGuardadas && navigator.onLine) { leiturasGuardadas = true; (window.LEITURAS || []).forEach(l => fetch(l.url).catch(() => {})); }
 }
 
 function telaIntro(b, est){
-  app.innerHTML = `<button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Blocos</button>
+  app.innerHTML = `<button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Início</button>
     <h1>Bloco ${b.bloco} · ${esc(b.titulo)}</h1>
     <div class="cartao">
       <p><b>${b.questoes.length} questões em ${b.minutos} minutos</b>, de uma vez e sem consulta.</p>
       <p>Para cada questão, marque a letra, a confiança e, se houver, a dificuldade.</p>
       <p>O tempo de cada questão é marcado sozinho; não precisa olhar o relógio. Se for interrompida, toque em <b>Pausar</b>.</p>
     </div>
-    ${b.leitura ? `<a class="btn" href="${esc(b.leitura)}" style="text-align:center;text-decoration:none">Ler o material da semana</a>` : ""}
+    ${b.leitura ? `<a class="btn" href="${esc(b.leitura)}">Ler o material da semana</a>` : ""}
     ${caixaCaderno(b)}
     <button class="btn pri" data-comecar>Começar a questão 1</button>`;
 }
@@ -196,7 +228,7 @@ function telaQuestao(b, est){
       <div class="opcoes">${DIFS.map(([v, t, d]) => `<button data-dif="${v}" aria-pressed="${sel.has(v)}"><b>${t}</b><br><span class="suave">${d}</span></button>`).join("")}</div>
       <div class="nav"><button class="btn" data-semdif>Sem dificuldade</button><button class="btn pri" data-okdif ${sel.size ? "" : "disabled style=\"opacity:.45\""}>Confirmar</button></div></div>`; }
   const ultima = est.atual === b.questoes.length - 1;
-  app.innerHTML = `<div class="topo"><button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Blocos</button>
+  app.innerHTML = `<div class="topo"><button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Início</button>
       <span class="suave" id="tempo">${est.fim ? "terminado" : restante >= 0 ? `faltam ${minutosTexto(restante)}` : `${minutosTexto(-restante)} além do tempo`}</span>
       ${est.fim ? "" : `<button class="peq" data-pausar>Pausar</button>`}</div>
     <div class="barra"><i style="width:${100 * feitas(b, est) / b.questoes.length}%"></i></div>
@@ -218,7 +250,7 @@ function telaQuestao(b, est){
 function telaFim(b, est){
   const faltam = b.questoes.filter(q => !completa(est.respostas[q.o]));
   const nome = `bloco${b.bloco}_respostas_${dataLocal(est.inicio)}.csv`;
-  app.innerHTML = `<button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Blocos</button>
+  app.innerHTML = `<button class="btn link" data-ir="inicio" style="width:auto;padding-left:0">‹ Início</button>
     <h1>Bloco ${b.bloco} · resumo</h1>
     <p class="suave">${feitas(b, est)} de ${b.questoes.length} respondidas · tempo ${minutosTexto(decorrido(est))}${est.fim ? "" : " (o relógio continua até você terminar)"}</p>
     ${faltam.length ? `<p class="aviso">Faltam: ${faltam.map(q => q.o).join(", ")}. Toque numa linha para responder.</p>` : ""}

@@ -1259,3 +1259,16 @@ window.BLOCOS = [
   "sha256": "3f1e942ff7d7a14dbbb5aa280eef15c6ef315f84c7531414caccc980c070f986"
  }
 ];
+window.LEITURAS = [
+ {
+  "semana": 1,
+  "url": "leitura/semana1.html",
+  "datas": "14 a 20/12/2026",
+  "temas": [
+   "Direito do Mar (Lei 8.617/1993)",
+   "Infraestruturas críticas (PNSIC, Ensic e Plansic)",
+   "Orçamento (CF/88 e Lei 4.320/1964)",
+   "Séries temporais: tendência e sazonalidade"
+  ]
+ }
+];
